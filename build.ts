@@ -1,12 +1,11 @@
-import Bun from "bun";
-import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { readdir, watch } from "node:fs/promises";
+import { join, basename } from "node:path";
+import fs from "node:fs/promises";
+import { build as viteBuild } from "vite";
 import { createPackage } from "@electron/asar";
-import { debounce } from "ts-debounce";
 
 const { values, positionals } = parseArgs({
-    args: Bun.argv,
+    args: process.argv,
     options: {
         all: { type: "boolean", short: "A" },
         minify: { type: "boolean", default: true },
@@ -33,7 +32,7 @@ if (values.help) {
     //     })
     // );
 
-    const entries = await readdir("./src", { withFileTypes: true });
+    const entries = await fs.readdir("./src", { withFileTypes: true });
     toBuild.push(...entries.filter(e => e.isDirectory()).map(e => e.name));
 } else if (positionals.length > 2) {
     // await Promise.all(
@@ -47,56 +46,46 @@ if (values.help) {
     process.exit(0);
 }
 
-await Promise.all(toBuild.map(entry => buildMod(entry, values.minify, values.pack)));
+await Promise.all(toBuild.map(entry => buildMod(entry, values.minify, values.pack, values.watch ?? false)));
 
-// 3. The Promisified Watch Feature
-if (values.watch) {
-    console.log("\n👀 Watching for changes...");
-
-    // Fire off async loops for each target without awaiting them here
-    toBuild.forEach(async mod => {
-        const modDir = join("./src", mod);
-        const watcher = watch(modDir, { recursive: true });
-
-        let debounced = debounce(
-            async () => {
-                console.log(`\nRebuilding [${mod}]...`);
-                await buildMod(mod, values.minify, values.pack);
-                console.log(`[${mod}] Build complete.`);
-            },
-            100,
-            { isImmediate: true }
-        );
-
-        // Iterate over the AsyncIterator
-        for await (const _event of watcher) {
-            void debounced();
-        }
-    });
-}
-
-async function buildMod(mod: string, minify: boolean, pack: boolean): Promise<void> {
+async function buildMod(mod: string, minify: boolean, pack: boolean, isWatch: boolean): Promise<void> {
     const dir = join("./src", mod);
-    const metaFile = Bun.file(join(dir, "mod.json"));
-    const meta = await metaFile.json();
+    const metaRaw = await fs.readFile(join(dir, "mod.json"), "utf-8");
+    const meta = JSON.parse(metaRaw);
     const entryPath = join(dir, meta.entry);
     const outdir = join("./build", mod);
 
-    await Bun.build({
-        entrypoints: [entryPath],
-        minify,
-        sourcemap: "linked",
-        outdir,
+    console.log(`\n🚀 Starting Vite build for [${mod}]...`);
+
+    await viteBuild({
+        configFile: false, // Tell Vite not to look for a vite.config.ts file
+        build: {
+            lib: {
+                entry: entryPath,
+                formats: ["es"], // Bundle as an ES Module
+                fileName: basename(entryPath, ".js"),
+            },
+            outDir: outdir,
+            emptyOutDir: true,
+            minify: minify && "terser",
+            // If true, Vite turns on its built-in Chokidar watcher and debouncer
+            watch: isWatch ? {} : null,
+        },
+        plugins: [
+            {
+                name: "pack-mod-asar",
+                // This hook fires automatically every time Vite successfully finishes a build (or rebuild)
+                async closeBundle() {
+                    await fs.writeFile(join(outdir, "mod.json"), metaRaw);
+                    if (pack) {
+                        const packPath = `./build_pack/${meta.id}.asar`;
+                        await createPackage(outdir, packPath);
+                        console.log(`📦 [${mod}] Packed to ${packPath}`);
+                    }
+                },
+            },
+        ],
     });
-    await Bun.write(join(outdir, "mod.json"), metaFile);
-
-    if (pack) {
-        await packMod(outdir, meta.id);
-    }
-}
-
-async function packMod(dir: string, modId: string): Promise<void> {
-    await createPackage(dir, `./build_pack/${modId}.asar`);
 }
 
 function help(): void {

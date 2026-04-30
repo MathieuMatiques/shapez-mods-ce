@@ -14,7 +14,9 @@
         "oxlint": "^1.61.0",
         "oxlint-tsgolint": "^0.22.0",
         "shapez-ce-types": "https://skimnerphi.net/download/shapez-ce-types-0.0.0.tgz",
+        "terser": "^5.46.2",
         "tone": "^15.1.22",
-        "ts-debounce": "^5.0.1"
+        "ts-debounce": "^5.0.1",
+        "vite": "^8.0.10"
     }
 }
