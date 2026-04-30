@@ -1,14 +1,16 @@
-import { createLogger } from "core/logging";
-import { Signal } from "core/signal";
-import { GameCore } from "game/core";
-import { GameSystem } from "game/game_system";
-import { Mod } from "mods/mod";
-import { MOD_SIGNALS } from "mods/mod_signals";
-import * as Tone from "tone";
+/// <reference types="shapez-ce-types" />
 
-import META from "./mod.json";
+// import { createLogger } from "core/logging";
+// import { Signal } from "core/signal";
+// import { GameCore } from "game/core";
+// import { GameSystem } from "game/game_system";
+// import { Mod } from "mods/mod";
+// import { MOD_SIGNALS } from "mods/mod_signals";
+import { FMSynth } from "tone";
 
-const logger = createLogger("synth");
+const { Logger, Signal, GameCore, GameSystem, Mod, MOD_SIGNALS } = shapez;
+
+const logger = new Logger("synth");
 
 class SynthSystem extends GameSystem {
     constructor(root) {
@@ -99,7 +101,7 @@ class SynthSystem extends GameSystem {
 class ShapezSynth {
     constructor(uid) {
         this.uid = uid;
-        const synth = new Tone.FMSynth();
+        const synth = new FMSynth();
         synth.oscillator.type = "sine";
         synth.modulation.type = "sine";
         synth.harmonicity.value = 5;
@@ -186,7 +188,7 @@ class ShapezSynth {
 
 class SynthMod extends Mod {
     init() {
-        console.debug("##### Init mod:", META.id);
+        console.debug("##### Init mod:", this.metadata.id);
         MOD_SIGNALS.doneDrawing = new Signal();
         this.modInterface.runAfterMethod(GameCore, "draw", function () {
             MOD_SIGNALS.doneDrawing.dispatch();
@@ -201,5 +203,4 @@ class SynthMod extends Mod {
     }
 }
 
-// eslint-disable-next-line no-undef
-registerMod(SynthMod, META);
+export default SynthMod;

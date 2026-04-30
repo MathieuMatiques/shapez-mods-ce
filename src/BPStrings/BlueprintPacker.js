@@ -54,9 +54,11 @@
  * CpCp--Sy would be 1101 0000 10100 10100 11011
  */
 
-import { compressX64, decompressX64 } from "core/lzstring";
-import { gBuildingVariants } from "game/building_codes";
-import { SerializerInternal } from "savegame/serializer_internal";
+import { compressX64, decompressX64 } from "./lzstring";
+// import { gBuildingVariants } from "game/building_codes";
+// import { SerializerInternal } from "savegame/serializer_internal";
+
+const { gBuildingVariants, SerializerInternal } = shapez;
 
 const BP_PREFIX = ">>>";
 const BP_SUFFIX = "<<<";

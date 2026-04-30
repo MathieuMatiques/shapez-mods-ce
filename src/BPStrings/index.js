@@ -1,16 +1,35 @@
-import { Vector } from "core/vector";
-import { Blueprint } from "game/blueprint";
-import { getBuildingDataFromCode } from "game/building_codes";
-import { HUDBlueprintPlacer } from "game/hud/parts/blueprint_placer";
-import { enumNotificationType } from "game/hud/parts/notifications";
-import { HUDSandboxController } from "game/hud/parts/sandbox_controller";
-import { Mod } from "mods/mod";
-import { SerializerInternal } from "savegame/serializer_internal";
+/// <reference types="shapez-ce-types" />
+
+// Import { Vector } from "core/vector";
+// Import { Blueprint } from "game/blueprint";
+// Import { getBuildingDataFromCode } from "game/building_codes";
+// Import { HUDBlueprintPlacer } from "game/hud/parts/blueprint_placer";
+// Import { enumNotificationType } from "game/hud/parts/notifications";
+// Import { HUDSandboxController } from "game/hud/parts/sandbox_controller";
+// Import { Mod } from "mods/mod";
+// Import { SerializerInternal } from "savegame/serializer_internal";
+
 import { BlueprintPacker } from "./BlueprintPacker";
 
-import META from "./mod.json";
+// import META from "./mod.json";
+const META = {
+    settings: {
+        mode: "pack",
+    },
+};
 
 const MODES = { json: "json", pack: "pack" };
+
+const {
+    Vector,
+    Blueprint,
+    getBuildingDataFromCode,
+    HUDBlueprintPlacer,
+    enumNotificationType,
+    HUDSandboxController,
+    Mod,
+    SerializerInternal,
+} = shapez;
 
 const HUDSandboxControllerExt = () => ({
     giveBlueprints() {
@@ -35,8 +54,8 @@ const HUDBlueprintPlacerExt = ({ $old }) => ({
         BPStrings.copyToClipboard(this.currentBlueprint.get(), this.root);
     },
 
-    pasteBlueprint(...args) {
-        const blueprint = BPStrings.pasteFromClipboard(this.root);
+    async pasteBlueprint(...args) {
+        const blueprint = await BPStrings.pasteFromClipboard(this.root);
         this.lastBlueprintUsed = blueprint || this.lastBlueprintUsed;
         $old.pasteBlueprint.call(this, ...args);
     },
@@ -156,11 +175,11 @@ class BPStrings extends Mod {
         }
     }
 
-    static pasteFromClipboard(root) {
+    static async pasteFromClipboard(root) {
         let data;
         let blueprint;
         try {
-            data = BPStrings.getClipboard().trim();
+            data = (await BPStrings.getClipboard()).trim();
             // replace all &nbsp; with plain space
             // data = data.replace(/\xA0/g, " ");
             console.debug("Received data from clipboard:", data);
@@ -179,22 +198,8 @@ class BPStrings extends Mod {
         return blueprint;
     }
 
-    static getClipboard() {
-        const pasteTarget = document.createElement("textarea");
-        pasteTarget.setAttribute("position", "absolute");
-        pasteTarget.setAttribute("height", "0");
-        pasteTarget.setAttribute("overflow", "hidden");
-
-        pasteTarget.setAttribute("autocomplete", "off");
-        pasteTarget.setAttribute("autocorrect", "off");
-        pasteTarget.setAttribute("spellcheck", "false");
-
-        const actElem = document.activeElement.appendChild(pasteTarget).parentNode;
-        pasteTarget.focus();
-        document.execCommand("Paste", null, null);
-        const value = pasteTarget.value;
-        actElem.removeChild(pasteTarget);
-        return value;
+    static async getClipboard() {
+        return await navigator.clipboard.readText();
     }
 
     // for debugging
@@ -205,12 +210,11 @@ class BPStrings extends Mod {
 
     init() {
         console.debug("##### Init mod:", this.metadata.id);
-        META.settings = this.settings; // Get saved settings
+        // META.settings = this.settings; // Get saved settings
         // this.initSandbox();
         this.modInterface.extendClass(SerializerInternal, SerializerInternalExt);
         this.modInterface.extendClass(HUDBlueprintPlacer, HUDBlueprintPlacerExt);
     }
 }
 
-// eslint-disable-next-line no-undef
-registerMod(BPStrings, META);
+export default BPStrings;

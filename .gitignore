@@ -1,2 +1,4 @@
 node_modules/
 *.kra~
+build/
+build_pack/

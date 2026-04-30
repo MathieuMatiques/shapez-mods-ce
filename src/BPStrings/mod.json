@@ -1,13 +1,12 @@
 {
+    "format": 1,
     "id": "bp-string",
     "name": "Blueprint Strings",
-    "author": "FatcatX and SkimnerPhi",
-    "version": "1.10.0",
-    "website": "https://github.com/garretsimpson/shapez-mods",
+    "authors": [{ "name": "FatcatX" }, { "name": "SkimnerPhi" }, { "name": "Mathieu Mathiques" }],
+    "version": "0.0.0",
+    "source": "https://github.com/MathieuMatiques/shapez-mods-ce",
     "description": "Generate a sharable string in the system clipboard when you copy and paste blueprints.",
-    "minimumGameVersion": ">=1.5.0",
     "settings": { "mode": "pack" },
-    "doesNotAffectSavegame": true,
-    "modId": "1779764",
+    "savegameResident": false,
     "entry": "./index.js"
 }

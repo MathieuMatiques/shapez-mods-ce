@@ -1,0 +1,17 @@
+{
+    "compilerOptions": {
+        "target": "ES2019",
+        "module": "nodenext",
+        "moduleResolution": "nodenext",
+        "rootDir": ".",
+        "outDir": "../build",
+        "esModuleInterop": true,
+        "forceConsistentCasingInFileNames": true,
+        "skipLibCheck": true,
+        "resolveJsonModule": true,
+        "types": ["shapez-ce-types"],
+        "typeRoots": ["../node_modules", "../node_modules/@types"]
+    }
+    // "include": ["./src"]
+    // "exclude": ["./node_modules", "./build/*.mod.js", "webpack.config.js"]
+}

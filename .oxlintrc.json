@@ -1,0 +1,38 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "plugins": ["typescript", "unicorn", "oxc", "import", "jsdoc", "promise"],
+    "categories": {
+        "correctness": "warn",
+        "suspicious": "warn",
+        // "pedantic": "warn",
+        "perf": "warn"
+        // "style": "warn",
+        // "restriction": "warn"
+    },
+    "rules": {
+        // "id-length": "off",
+        // "max-statements": "off",
+        // "prefer-global-this": "off"
+    },
+    "env": {
+        "builtin": true,
+        "browser": true
+    },
+    "options": {
+        "typeAware": true,
+        "typeCheck": true
+    },
+    "globals": {
+        "shapez": "readonly"
+    }
+}
+// {
+//     "$schema": "./node_modules/oxlint/configuration_schema.json",
+//     "env": {
+//         "browser": true,
+//         "es2026": true
+//     },
+//     // "extends": ["eslint:recommended", "plugin:@typescript-eslint/recommended"],
+//     "plugins": ["typescript"],
+//     "rules": {}
+// }
