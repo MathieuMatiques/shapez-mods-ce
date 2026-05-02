@@ -1,17 +1,7 @@
 /// <reference types="shapez-ce-types" />
 
-// Import { Vector } from "core/vector";
-// Import { Blueprint } from "game/blueprint";
-// Import { getBuildingDataFromCode } from "game/building_codes";
-// Import { HUDBlueprintPlacer } from "game/hud/parts/blueprint_placer";
-// Import { enumNotificationType } from "game/hud/parts/notifications";
-// Import { HUDSandboxController } from "game/hud/parts/sandbox_controller";
-// Import { Mod } from "mods/mod";
-// Import { SerializerInternal } from "savegame/serializer_internal";
-
 import { BlueprintPacker } from "./BlueprintPacker";
 
-// import META from "./mod.json";
 const META = {
     settings: {
         mode: "pack",
@@ -20,16 +10,7 @@ const META = {
 
 const MODES = { json: "json", pack: "pack" };
 
-const {
-    Vector,
-    Blueprint,
-    getBuildingDataFromCode,
-    HUDBlueprintPlacer,
-    enumNotificationType,
-    HUDSandboxController,
-    Mod,
-    SerializerInternal,
-} = shapez;
+const $ = shapez;
 
 const HUDSandboxControllerExt = () => ({
     giveBlueprints() {
@@ -67,11 +48,11 @@ const SerializerInternalExt = () => ({
         window.assert(staticData, "entity has no static data");
 
         const code = staticData.code;
-        const data = getBuildingDataFromCode(code);
+        const data = $.getBuildingDataFromCode(code);
         const metaBuilding = data.metaInstance;
         const entity = metaBuilding.createEntity({
             root,
-            origin: Vector.fromSerializedObject(staticData.origin),
+            origin: $.Vector.fromSerializedObject(staticData.origin),
             rotation: staticData.rotation,
             originalRotation: staticData.originalRotation,
             rotationVariant: data.rotationVariant,
@@ -84,10 +65,10 @@ const SerializerInternalExt = () => ({
     },
 });
 
-class BPStrings extends Mod {
+export default class BPStrings extends $.Mod {
     static serializeAsJson(entities) {
         const result = [];
-        // let data = new SerializerInternal().serializeEntityArray(entities);
+        // let data = new $.SerializerInternal().serializeEntityArray(entities);
         for (let entity of entities) {
             if (entity.queuedForDestroy || entity.destroyed) continue;
             const item = entity.serialize();
@@ -109,7 +90,7 @@ class BPStrings extends Mod {
         if (typeof json != "object") return;
         if (!Array.isArray(json)) return;
 
-        const serializer = new SerializerInternal();
+        const serializer = new $.SerializerInternal();
         /** @type {Array<Entity>} */
         const entities = [];
         for (let i = 0; i < json.length; ++i) {
@@ -168,7 +149,7 @@ class BPStrings extends Mod {
             // console.debug("Blueprint copied to clipboard");
             root.hud.signals.notification.dispatch(
                 "Blueprint copied to clipboard",
-                enumNotificationType.info
+                $.enumNotificationType.info
             );
         } catch (e) {
             console.error("Copy to clipboard failed:", e);
@@ -185,14 +166,14 @@ class BPStrings extends Mod {
             console.debug("Received data from clipboard:", data);
             const entities = BPStrings.deserialize(root, data);
             if (!entities) throw "Unable to parse blueprint string";
-            blueprint = new Blueprint(entities);
+            blueprint = new $.Blueprint(entities);
         } catch (e) {
             console.error("Paste from clipboard failed:", e);
         }
         if (blueprint) {
             root.hud.signals.notification.dispatch(
                 "Received blueprint from clipboard",
-                enumNotificationType.info
+                $.enumNotificationType.info
             );
         }
         return blueprint;
@@ -204,17 +185,17 @@ class BPStrings extends Mod {
 
     // for debugging
     initSandbox() {
-        this.modInterface.registerHudElement("sandboxController", HUDSandboxController);
-        this.modInterface.extendClass(HUDSandboxController, HUDSandboxControllerExt);
+        this.modInterface.registerHudElement("sandboxController", $.HUDSandboxController);
+        this.modInterface.extendClass($.HUDSandboxController, HUDSandboxControllerExt);
     }
 
     init() {
         console.debug("##### Init mod:", this.metadata.id);
         // META.settings = this.settings; // Get saved settings
         // this.initSandbox();
-        this.modInterface.extendClass(SerializerInternal, SerializerInternalExt);
-        this.modInterface.extendClass(HUDBlueprintPlacer, HUDBlueprintPlacerExt);
+        this.modInterface.extendClass($.SerializerInternal, SerializerInternalExt);
+        this.modInterface.extendClass($.HUDBlueprintPlacer, HUDBlueprintPlacerExt);
     }
 }
 
-export default BPStrings;
+// export default BPStrings;

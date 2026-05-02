@@ -55,10 +55,8 @@
  */
 
 import { compressX64, decompressX64 } from "./lzstring";
-// import { gBuildingVariants } from "game/building_codes";
-// import { SerializerInternal } from "savegame/serializer_internal";
 
-const { gBuildingVariants, SerializerInternal } = shapez;
+const $ = shapez;
 
 const BP_PREFIX = ">>>";
 const BP_SUFFIX = "<<<";
@@ -375,7 +373,7 @@ export class BlueprintPacker {
             const origin = e.components.StaticMapEntity.origin;
             origin.x -= (maxPos.x / 2) | 0;
             origin.y -= (maxPos.y / 2) | 0;
-            const result = new SerializerInternal().deserializeEntityNoPlace(root, e);
+            const result = new $.SerializerInternal().deserializeEntityNoPlace(root, e);
             if (typeof result === "string") throw new Error(result);
             return result;
         });
@@ -418,7 +416,7 @@ export class BlueprintPacker {
             }
         }
 
-        if (!gBuildingVariants[code]) {
+        if (!$.gBuildingVariants[code]) {
             console.log("Skip building:", code);
             return [null, pos];
         }

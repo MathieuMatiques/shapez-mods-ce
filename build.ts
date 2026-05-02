@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
-import { join, basename } from "node:path";
+import { join } from "node:path/posix";
 import fs from "node:fs/promises";
-import { build as viteBuild } from "vite";
+import { createRslib } from "@rslib/core";
 import { createPackage } from "@electron/asar";
 
 const { values, positionals } = parseArgs({
@@ -49,43 +49,88 @@ if (values.help) {
 await Promise.all(toBuild.map(entry => buildMod(entry, values.minify, values.pack, values.watch ?? false)));
 
 async function buildMod(mod: string, minify: boolean, pack: boolean, isWatch: boolean): Promise<void> {
-    const dir = join("./src", mod);
-    const metaRaw = await fs.readFile(join(dir, "mod.json"), "utf-8");
+    const dir = join(mod, "src");
+    const metaRaw = await fs.readFile(join(mod, "mod.json"), "utf-8");
     const meta = JSON.parse(metaRaw);
-    const entryPath = join(dir, meta.entry);
+    const entryPath = join(mod, meta.entry);
     const outdir = join("./build", mod);
+    console.warn(entryPath);
 
-    console.log(`\n🚀 Starting Vite build for [${mod}]...`);
+    console.log(`\n🦀 Starting Rsbuild for [${mod}]...`);
 
-    await viteBuild({
-        configFile: false, // Tell Vite not to look for a vite.config.ts file
-        build: {
-            lib: {
-                entry: entryPath,
-                formats: ["es"], // Bundle as an ES Module
-                fileName: basename(entryPath, ".js"),
+    // 1. Initialize Rsbuild
+    const rslib = await createRslib({
+        // cwd: "./" + mod,
+        config: {
+            lib: [
+                {
+                    format: "esm",
+                    bundle: false,
+                    // autoExtension: false,
+                },
+            ],
+            output: {
+                target: "web",
+                distPath: outdir,
+                // cleanDistPath: true,
+                copy: [{ from: join(mod, "./mod.json"), to: "./" }],
+                minify: true,
+                sourceMap: { js: "source-map", css: true, extract: true },
             },
-            outDir: outdir,
-            emptyOutDir: true,
-            minify: minify && "terser",
-            // If true, Vite turns on its built-in Chokidar watcher and debouncer
-            watch: isWatch ? {} : null,
-        },
-        plugins: [
-            {
-                name: "pack-mod-asar",
-                // This hook fires automatically every time Vite successfully finishes a build (or rebuild)
-                async closeBundle() {
-                    await fs.writeFile(join(outdir, "mod.json"), metaRaw);
-                    if (pack) {
-                        const packPath = `./build_pack/${meta.id}.asar`;
-                        await createPackage(outdir, packPath);
-                        console.log(`📦 [${mod}] Packed to ${packPath}`);
-                    }
+
+            // splitChunks: {
+            //     fallbackCacheGroup: { chunks: "all" },
+            // },
+            source: {
+                // entry: { index: { import: "./" + entryPath /*html: false*/ } },
+                entry: {
+                    index: [
+                        // "./src/BPStrings/**",
+                        `./${dir}/**`,
+                        // "./src/BPStrings/index.js",
+                        // "./src/BPStrings/BlueprintPacker.js",
+                        // "./src/BPStrings/lzstring.js",
+                        // `!${join(dir, "mod.json")}`,
+                    ],
                 },
             },
-        ],
+            // mode: minify ? "production" : "development",
+            // source: {
+            //     entry: { index: { import: "./" + entryPath, html: false } },
+            //     // define: { shapez: "window.shapez" },
+            // },
+            // output: {
+            //     distPath: { root: outdir },
+            //     cleanDistPath: true,
+            //     module: true,
+            // },
+        },
     });
+
+    // 2. Configure Minification (Rsbuild minifies by default, so we disable if flagged)
+    // if (!minify) {
+    //     rsbuild.modifyBundlerChain(chain => {
+    //         chain.optimization.minimize(false);
+    //     });
+    // }
+
+    // 3. Register the Post-Build Hook
+    // rslib.onAfterBuild(async () => {
+    //     await fs.writeFile(join(outdir, "mod.json"), metaRaw);
+    //     if (pack) {
+    //         const packPath = `./build_pack/${meta.id}.asar`;
+    //         await createPackage(outdir, packPath);
+    //         console.log(`📦 [${mod}] Packed to ${packPath}`);
+    //     }
+    // });
+
+    // 4. Execute Build or Watch
+    if (isWatch) {
+        // Rsbuild handles its own debouncing and file watching natively
+        await rslib.build({ watch: true });
+    } else {
+        await rslib.build();
+    }
 }
 
 function help(): void {
